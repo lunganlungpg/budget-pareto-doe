@@ -52,9 +52,12 @@ def main():
     rows = []
     for name, p in habits.items():
         b = B.best_plan(c, B.cost(p, s))
-        cheap = min((q for q in c if q[2] <= B.criterion(p, s)), key=lambda q: q[1])
+        # the small grid of --quick may hold no plan that precise
+        cheap = min(
+            (q for q in c if q[2] <= B.criterion(p, s)), key=lambda q: q[1], default=(None, 0.0)
+        )
         rows.append(dict(habit=name, cost=round(B.cost(p, s)), relative_se=100 * B.criterion(p, s) ** 0.5,
-                         best_for_same_cost=100 * b[2] ** 0.5, cost_for_same_precision=round(cheap[1])))  # fmt: skip
+                         best_for_same_cost=100 * b[2] ** 0.5, cost_for_same_precision=round(cheap[1]) or "none"))  # fmt: skip
     fs.table("habits", rows, 3)
 
     # when does the drone pay?
