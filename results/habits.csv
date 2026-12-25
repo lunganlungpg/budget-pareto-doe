@@ -1,0 +1,5 @@
+habit,cost,relative_se,best_for_same_cost,cost_for_same_precision
+"weekly hand sampling, 4 replicates",2568,11.8,9.63,1848
+"weekly flights, 4 replicates",2464,11.9,10.1,1768
+"5 even hand days, 3 replicates of 16 m2",1664,16.7,12.4,984
+"5 even hand days, 8 replicates of 2 m2",1960,15.1,11.2,1176

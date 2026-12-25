@@ -1,0 +1,16 @@
+budget,target,formula,fit_to_means,fit_to_plots
+1000,final size,15.5,15.9,15.2
+1000,rate,20.9,19.6,25.2
+1000,midpoint,5.94,6.19,5.83
+1500,final size,12.7,13.2,12.2
+1500,rate,17,16.8,20.1
+1500,midpoint,4.85,5.04,5.29
+2000,final size,10.9,11,10.6
+2000,rate,14.5,14.9,16
+2000,midpoint,4.33,4.45,4.5
+3000,final size,8.09,7.9,8.64
+3000,rate,11.9,11.7,25
+3000,midpoint,3.42,3.31,3.89
+5000,final size,6.7,6.65,6.34
+5000,rate,8.7,8.4,11.9
+5000,midpoint,2.6,2.68,2.54
