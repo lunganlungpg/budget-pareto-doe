@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>budget-pareto-doe: The best growth trial for your budget</title>
+<meta name="description" content="Chooses replicates, plot size, sampling days and drone flights together, and shows what more money buys.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>The best growth trial for your budget</h1>
+<p>You want to compare how varieties grow. The money is fixed. Should it go into more replicates, larger plots, more sampling days or a drone? Set your costs and see the best plan for every budget.</p>
+<nav><a href="#plan">Plan a trial</a><a href="#money">Where the money goes</a><a href="https://github.com/lunganlungpg/budget-pareto-doe/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/budget-pareto-doe">Code</a></nav>
+<section id="plan"><h2>1. The best plan for your money</h2>
+<p>Every dot is a plan. The line joins the plans that nobody can beat: the most precise ones for their price.</p>
+<div class="demo"><div class="c">
+<label>Budget <output id="b-o"></output><input id="b" type="range" min="400" max="12000" step="100" value="3000"></label>
+<label>Varieties <output id="v-o"></output><input id="v" type="range" min="2" max="100" step="1" value="8"></label>
+<label>One day of hand sampling costs <output id="cv-o"></output><input id="cv" type="range" min="0" max="200" step="5" value="40"></label>
+<label>One hand sample costs <output id="cs-o"></output><input id="cs" type="range" min="0.5" max="12" step="0.5" value="2.5"></label>
+<label>One drone flight costs <output id="cf-o"></output><input id="cf" type="range" min="10" max="400" step="10" value="90"></label>
+<label>Plots differ by (1 m²) <output id="om-o"></output><input id="om" type="range" min="2" max="60" step="1" value="25"></label></div>
+<div class="two"><div><div id="front"></div></div><div><div id="curve"></div></div></div>
+<div id="kk"></div><div class="stats" id="st"></div><p class="note" id="msg"></p></div></section>
+
+<section id="money"><h2>2. Where the money goes</h2>
+<div class="demo"><div class="two"><div><h3>Cost of the best plan</h3><div id="cost"></div></div><div><h3>What limits the precision?</h3><div id="lim"></div></div></div>
+<p class="note">"Plots differ" can be reduced by more replicates or larger plots. "Measuring" can be reduced by more days, more samples or flights. A good plan keeps the two in balance. Costs are examples in any currency: 12 for each plot, 1.5 for each m², and 250 once if a drone is used.</p></div></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const TH=[[100,.12,50],[100,.09,55],[100,.15,45]],DAYS=range(15).map(i=>14+7*i),ND=15,OM=[1,.8,.32],HS=9,DS=7,DB=3;
+const JJ=TH.map(([A,k,m])=>DAYS.map(t=>{const e=Math.exp(-k*(t-m)),q=1/(1+e),g=q*q*e;return[A*q,A*g*(t-m)*k,-A*g*k*m]}));
+/* 3 x 3 symmetric matrices as [a,b,c,d,e,f] = [11,12,13,22,23,33] */
+const U=JJ.map(J=>J.map(([x,y,z])=>[x*x,x*y,x*z,y*y,y*z,z*z]));
+function trinv(F){const[a,b,c,d,e,f]=F,A=d*f-e*e,B=c*e-b*f,D=b*e-c*d,det=a*A+b*B+c*D;return det>1e-9*(a+d+f)**3?(A+(a*f-c*c)+(a*d-b*b))/det:Infinity}
+let S;const sets=(()=>{const mem={};return()=>mem})();
+function crit(p,parts){const hp=p.r*p.m/HS**2,dp=1/(DS**2/p.r+DB**2);let s=0;for(let a=0;a<3;a++){const F=[0,0,0,0,0,0];for(const d of p.h)for(let i=0;i<6;i++)F[i]+=hp*U[a][d][i];for(const d of p.d)for(let i=0;i<6;i++)F[i]+=dp*U[a][d][i];s+=trinv(F)/3}const o=S.om**2*(OM[0]**2+OM[1]**2+OM[2]**2)/Math.sqrt(p.x)/p.r;return parts?[2*o/3,2*s/3]:2*(o+s)/3}
+const cost=(p,parts)=>{const n=p.r*S.v,c=[n*(12+1.5*p.x),p.h.length*(S.cv+n*p.m*S.cs),p.d.length?250+p.d.length*(S.cf+.2*n):0];return parts?c:c[0]+c[1]+c[2]};
+/* best days for a pair of precisions: they depend only on the ratio of hand and drone, so they are stored */
+const store={};function days(h,f,ratio){const k=h+'_'+f+'_'+(h&&f?Math.round(4*Math.log2(ratio)):0);if(store[k])return store[k];const w=h&&f?2**(Math.round(4*Math.log2(ratio))/4):1,val=(H,D)=>{let s=0;for(let a=0;a<3;a++){const F=[0,0,0,0,0,0];for(const d of H)for(let i=0;i<6;i++)F[i]+=w*U[a][d][i];for(const d of D)for(let i=0;i<6;i++)F[i]+=U[a][d][i];s+=trinv(F)}return s};let best=[Infinity];const u=rng(1);for(let st=0;st<4;st++){let H=shuffle(range(ND),u).slice(0,h),D=shuffle(range(ND),u).slice(0,f),now=val(H,D),go=1;while(go){go=0;for(const A of[H,D])for(let i=0;i<A.length;i++){let b=A[i],o=A[i];for(let d=0;d<ND;d++)if(!A.includes(d)||d===o){A[i]=d;const v=val(H,D);if(v<now-1e-12){now=v;b=d;go=1}}A[i]=b}}if(now<best[0])best=[now,H.slice().sort((a,b)=>a-b),D.slice().sort((a,b)=>a-b)]}return store[k]=best}
+let P=[];function plans(){P=[];for(const r of[2,3,4,5,6,8,10,12])for(const x of[1,2,4,8,16])for(const m of[1,2,4])for(let t=3;t<=7;t++)for(let f=0;f<=t;f++){const h=t-f;if(!h&&m>1)continue;const q=days(h,f,(r*m/HS**2)*(DS**2/r+DB**2)),p={r,x,m,h:q[1],d:q[2]};if(!p.h)continue;const v=crit(p);if(Number.isFinite(v))P.push([p,cost(p),100*Math.sqrt(v)])}P.sort((a,b)=>a[1]-b[1]||a[2]-b[2])}
+function show(){const B=val('b'),F=[];let m=Infinity;for(const q of P)if(q[2]<m){F.push(q);m=q[2]}const ok=F.filter(q=>q[1]<=B),best=ok.at(-1),mx=Math.max(4000,B*1.5);const u=rng(2),near=P.filter(q=>q[1]<mx&&q[2]<40&&u()<700/P.length);
+chart('front',{x:[0,mx],y:[0,30],h:300,xl:'cost',yl:'relative standard error, %',xn:'cost',fy:t=>fmt(t,0)+'%',ft:t=>fmt(t,1)+'%',fx:t=>Math.round(t).toLocaleString('en-US'),marks:[{x:B,label:'budget'}],series:[{name:'plans',color:'var(--grid)',dots:1,r:2.5,pts:near.map(q=>[q[1],q[2]])},{name:'best',color:'var(--s1)',pts:F.filter(q=>q[1]<=mx&&q[2]<=30).map(q=>[q[1],q[2]])},...(best?[{name:'chosen',color:'var(--s2)',dots:1,r:6,pts:[[best[1],best[2]]]}]:[])]});
+key('kk',[['var(--s2)','hand sampling day',1],['var(--s1)','drone flight',1],['var(--grey)','three possible growth curves']]);
+if(!best){$('curve').innerHTML='';$('cost').innerHTML='';$('lim').innerHTML='';stats('st',[['–','no plan fits this budget']]);$('msg').textContent='The cheapest useful plan costs '+Math.ceil(F[0]?.[1]||0).toLocaleString('en-US')+'.';return}
+const p=best[0],L=(d,k)=>[DAYS[d],100*0+[-8,-15][k]];chart('curve',{x:[0,120],y:[-20,105],h:300,yt:[0,25,50,75,100],xl:'day',yl:'size, final size = 100',xn:'day',fy:t=>fmt(t,0),series:[...TH.map(([A,k,m],i)=>({name:['medium','slow','fast'][i],color:'var(--grey)',pts:range(121).map(t=>[t,A/(1+Math.exp(-k*(t-m)))])})),{name:'h',color:'var(--s2)',dots:1,r:6,pts:p.h.map(d=>L(d,0))},{name:'d',color:'var(--s1)',dots:1,r:6,pts:p.d.map(d=>L(d,1))}]});
+stats('st',[[p.r,'replicates'],[p.x+' m²','plot size'],[p.h.length?p.h.length+(p.h.length>1?' days':' day'):'none',p.h.length?`hand sampling, ${p.m} ${p.m>1?'samples':'sample'} per plot`:'hand sampling'],[p.d.length||'none',p.d.length===1?'flight':'flights'],[Math.round(best[1]).toLocaleString('en-US'),'cost'],[fmt(best[2],1)+'%','relative standard error of a difference']]);
+const next=F.find(q=>q[1]>=2*best[1])||F.at(-1),dd=[...p.h.map(d=>DAYS[d]),...p.d.map(d=>DAYS[d])].sort((a,b)=>a-b);$('msg').textContent=`Go to the field on day ${dd.slice(0,-1).join(', ')} and ${dd.at(-1)}. The error is averaged over final size, growth rate and midpoint. Spending ${Math.round(next[1]).toLocaleString('en-US')} instead would bring it down to ${fmt(next[2],1)}%.`;
+const c=cost(p,1);bars('cost',[['plots and land',c[0],'var(--s3)'],['hand sampling',c[1],'var(--s2)'],['drone',c[2],'var(--s1)']],{left:112,f:x=>Math.round(x).toLocaleString('en-US')});const l=crit(p,1),T0=l[0]+l[1];bars('lim',[['plots differ',100*l[0]/T0,'var(--s3)'],['measuring',100*l[1]/T0,'var(--grey)']],{left:112,f:x=>fmt(x,0)+'%',max:100})}
+function setup(){S={v:val('v'),cv:val('cv'),cs:val('cs'),cf:val('cf'),om:val('om')/100};out('v',S.v);out('cv',S.cv);out('cs',fmt(S.cs,1));out('cf',S.cf);out('om',val('om')+'%');out('b',val('b').toLocaleString('en-US'));plans();show()}
+let tm;['v','cv','cs','cf','om'].forEach(i=>$(i).oninput=()=>{out(i,i==='om'?val(i)+'%':val(i));clearTimeout(tm);tm=setTimeout(setup,30)});$('b').oninput=()=>{out('b',val('b').toLocaleString('en-US'));show()};window.addEventListener('resize',show);setup();
+</script>
+</body>
+</html>
