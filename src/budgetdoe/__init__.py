@@ -2,7 +2,7 @@
 
 from .growth import GOMPERTZ, LOGISTIC, PLATEAU, Curve, largest_growth, time_to_share
 from .plan import Costs, Plan, Situation, cost, criterion, relative_se, target_variances
-from .search import best_plan, brute_force, candidates, pareto, schedule_path
+from .search import best_plan, brute_force, candidates, cheapest_plan, pareto, schedule_path
 from .simulate import simulate
 
 __all__ = [
@@ -16,6 +16,7 @@ __all__ = [
     "best_plan",
     "brute_force",
     "candidates",
+    "cheapest_plan",
     "cost",
     "criterion",
     "largest_growth",

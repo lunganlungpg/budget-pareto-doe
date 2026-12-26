@@ -7,7 +7,7 @@ from itertools import combinations
 
 import numpy as np
 
-from .plan import Plan, Situation, cost, criterion, visit_precision
+from .plan import Plan, Situation, cost, criterion, relative_se, visit_precision
 
 
 class _Fast:
@@ -125,6 +125,27 @@ def best_plan(plans, budget: float) -> tuple[Plan, float, float] | None:
     """The most precise plan within the budget, or None."""
     ok = [q for q in plans if q[1] <= budget]
     return min(ok, key=lambda q: q[2]) if ok else None
+
+
+def cheapest_plan(
+    plans, s: Situation, se: float | dict[str, float]
+) -> tuple[Plan, float, float] | None:
+    """The cheapest plan that is precise enough, or None. The question a sponsor asks.
+
+    se: largest allowed relative standard error of a treatment difference, one number for all
+    targets or a dictionary {target: limit}. Targets that are not named are free. To find a
+    difference of x with 80% power at the 5% level, the standard error may be about x / 2.8.
+    """
+    names = [t[0] for t in s.targets]
+    limits = dict.fromkeys(names, se) if np.isscalar(se) else dict(se)
+    unknown = set(limits) - set(names)
+    if unknown or not limits:
+        raise ValueError(f"targets are {names}, not {sorted(unknown)}")
+    for q in sorted(plans, key=lambda q: (q[1], q[2])):
+        have = relative_se(q[0], s)
+        if all(have[k] <= x for k, x in limits.items()):
+            return q
+    return None
 
 
 def brute_force(s: Situation, r: int, area: float, samples: int, hand: int, flights: int) -> Plan:
