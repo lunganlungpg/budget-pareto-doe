@@ -30,6 +30,9 @@ plans = B.candidates(s)
 front = B.pareto(plans)  # the best plan at every cost
 plan, money, value = B.best_plan(plans, budget=2000)
 print(plan, money, B.relative_se(plan, s))
+
+# or the other way round: how much money for a standard error of 8% of the final size?
+print(B.cheapest_plan(plans, s, {"final size": 0.08}))
 ```
 
 Other curves are `GOMPERTZ` and `PLATEAU`. `targets` can be any function of the curve, such as `largest_growth` or the day on which 95 % of the final size is reached.

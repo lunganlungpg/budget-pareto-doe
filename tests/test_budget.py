@@ -101,3 +101,19 @@ def test_weights_and_bad_input():
     assert s.w.tolist() == [0.25, 0.75]
     with pytest.raises(ValueError):
         B.Situation(between_cv=(0.1, 0.1))
+
+
+def test_cheapest_plan_for_a_wanted_precision(s):
+    plans = B.candidates(s, range(2, 7), (2, 8), (1, 2), 4)
+    name = s.targets[0][0]
+    for limit in ({name: 0.15}, {name: 0.2, s.targets[2][0]: 0.05}, 0.3):
+        q = B.cheapest_plan(plans, s, limit)
+        want = limit if isinstance(limit, dict) else dict.fromkeys([t[0] for t in s.targets], limit)
+        good = [p for p in plans if all(B.relative_se(p[0], s)[k] <= x for k, x in want.items())]
+        assert q[1] == min(p[1] for p in good)
+        assert B.best_plan(plans, q[1])[2] <= q[2]
+    costs = [B.cheapest_plan(plans, s, {name: x})[1] for x in (0.12, 0.15, 0.2, 0.3)]
+    assert costs == sorted(costs, reverse=True) and costs[0] > costs[-1]
+    assert B.cheapest_plan(plans, s, 1e-6) is None
+    with pytest.raises(ValueError, match="yield"):
+        B.cheapest_plan(plans, s, {"yield": 0.1})
